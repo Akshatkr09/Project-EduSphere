@@ -1,0 +1,49 @@
+EDUSPHERE PACK 01 — WINDOWS QUICK START
+
+A) Extract the ZIP, for example to C:\Temp\EduSphere-Pack01
+B) If your empty repository has not been cloned yet:
+
+   git clone https://github.com/Akshatkr09/Project-EduSphere.git C:\EduSphere
+
+   (For an empty GitHub repository, Git creates the local folder with an unborn default branch.)
+
+C) Open PowerShell in the extracted ZIP folder and copy the pack into the repo:
+
+   .\APPLY-TO-REPO.ps1 -TargetPath "C:\EduSphere"
+
+D) Open a new PowerShell window:
+
+   cd C:\EduSphere
+   Copy-Item .env.example apps\api\.env
+   "NEXT_PUBLIC_API_URL=http://localhost:4001/api/v1" | Set-Content apps\web\.env.local -Encoding ascii
+   docker compose up -d
+   npm install
+   npm run db:generate
+   cd apps\api
+   npx prisma migrate dev --name init
+   cd ..\..
+   npm run db:seed
+   npm run dev
+
+E) In a second PowerShell window, run the analytics service:
+
+   cd C:\EduSphere\services\learning-analytics
+   py -3.11 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   uvicorn app.main:app --reload --port 8003
+
+F) Open:
+   Web:       http://localhost:3000
+   API:       http://localhost:4001/api/v1/health/live
+   API ready: http://localhost:4001/api/v1/health/ready
+   Analytics: http://localhost:8003/docs
+
+Demo password for all seeded users: Learn@2026!
+Learner:      learner@edusphere.local
+Instructor:   instructor@edusphere.local
+Course author: author@edusphere.local
+Assessor:     assessor@edusphere.local
+Administrator: admin@edusphere.local
+
+Do not use the demo password or the development secrets in a public deployment.

@@ -1,0 +1,19 @@
+{
+  "name": "edusphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EduSphere learning management, course authoring and assessment platform",
+  "workspaces": ["apps/web", "apps/api"],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev --workspace @edusphere/web",
+    "dev:api": "npm run dev --workspace @edusphere/api",
+    "build": "npm run build --workspace @edusphere/api && npm run build --workspace @edusphere/web",
+    "test": "npm run test --workspace @edusphere/api",
+    "db:generate": "npm run db:generate --workspace @edusphere/api",
+    "db:migrate": "npm run db:migrate --workspace @edusphere/api",
+    "db:seed": "npm run db:seed --workspace @edusphere/api"
+  },
+  "devDependencies": { "concurrently": "^9.2.1" },
+  "engines": { "node": ">=22.0.0" }
+}

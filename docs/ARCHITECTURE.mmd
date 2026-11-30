@@ -1,0 +1,9 @@
+flowchart TD
+  U[ Learner / Instructor / Author / Assessor / Admin ] --> WEB[Next.js App Router]
+  WEB --> API[Express REST API]
+  API --> AUTH[JWT + RBAC + Resource Authorization]
+  AUTH --> DOMAIN[Courses / Enrollment / Progress / Assessment / Assignment / Certificates]
+  DOMAIN --> PG[(PostgreSQL · System of Record)]
+  API --> REDIS[(Redis · Cache / Jobs in later packs)]
+  API --> PY[FastAPI · Grading and Learning Analytics]
+  PY --> CALC[Deterministic Scoring and Analytics]

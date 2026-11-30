@@ -1,0 +1,51 @@
+name: EduSphere CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  node:
+    name: API and web checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Generate Prisma Client
+        run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://edusphere:edusphere_dev@localhost:5440/edusphere?schema=public
+      - name: Build API
+        run: npm run build --workspace @edusphere/api
+        env:
+          DATABASE_URL: postgresql://edusphere:edusphere_dev@localhost:5440/edusphere?schema=public
+          JWT_ACCESS_SECRET: ci-access-secret-change-this-to-a-32-character-value
+      - name: Test API
+        run: npm test --workspace @edusphere/api
+        env:
+          DATABASE_URL: postgresql://edusphere:edusphere_dev@localhost:5440/edusphere?schema=public
+          JWT_ACCESS_SECRET: ci-access-secret-change-this-to-a-32-character-value
+      - name: Build web
+        run: npm run build --workspace @edusphere/web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4001/api/v1
+  analytics:
+    name: Python analytics checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/learning-analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/learning-analytics/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q

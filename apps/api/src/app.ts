@@ -1,0 +1,25 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { requestContext } from './middleware/request-context';
+import { errorHandler, notFound } from './middleware/errors';
+import { healthRouter } from './routes/health';
+import { authRouter } from './routes/auth';
+import { coursesRouter } from './routes/courses';
+import { learningRouter } from './routes/learning';
+
+export const app = express();
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: (process.env.WEB_ORIGIN || 'http://localhost:3000').split(',').map((value) => value.trim()), credentials: false }));
+app.use(express.json({ limit: '1mb' }));
+app.use(requestContext);
+app.get('/', (_req, res) => res.json({ name: 'EduSphere API', version: '1.0.0', docs: '/api/v1/health/live' }));
+app.use('/api/v1/health', healthRouter);
+app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, handler: (_req, res) => res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many sign-in attempts. Please try again later.' } }) }), authRouter);
+app.use('/api/v1/courses', coursesRouter);
+app.use('/api/v1/learning', learningRouter);
+app.use(notFound);
+app.use(errorHandler);
