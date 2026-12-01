@@ -1,5 +1,5 @@
 # EduSphere
-````
+
 EduSphere is a role-based Learning Management System designed to simplify online learning, course management, assessments, assignments, and evaluation.
 
 The platform provides dedicated workspaces for learners, instructors, course authors, assessors, and administrators, with role-based access control and structured learning workflows.
@@ -397,5 +397,4 @@ Some capabilities are currently foundational or independently implemented rather
 
 This project is developed for educational and demonstration purposes.
 
-```
 ```ifies the result count and prints elapsed time and throughput. Timing is informational rather than a machine-dependent pass/fail threshold.
