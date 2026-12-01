@@ -1,141 +1,401 @@
 # EduSphere
+````
+EduSphere is a role-based Learning Management System designed to simplify online learning, course management, assessments, assignments, and evaluation.
 
-A learning management, course authoring and assessment platform. This repository is being delivered in staged implementation packs aligned to the 15-assessment project brief. The first pack establishes the monorepo, persistent data model, identity foundation, course discovery, enrollment/progress vertical slice, and a separate deterministic Python grading/analytics service.
+The platform provides dedicated workspaces for learners, instructors, course authors, assessors, and administrators, with role-based access control and structured learning workflows.
 
-## Current implementation stage
+---
 
-**Pack 01 — Foundation + learning vertical slice**
+## Features
 
-Implemented in this pack:
-- Next.js App Router learner-facing course catalogue, login, learner dashboard, lesson reader, and role-aware workspaces. TanStack Query manages server-state caching; Zod validates sign-in input.
-- Express REST API with request IDs, structured request logs, safe error envelopes, security headers, CORS, rate limiting, JWT access tokens, and role middleware.
-- PostgreSQL/Prisma schema covering users and roles, course hierarchy, prerequisites, enrollment, lesson progress, assessments and attempts, assignments and rubric grading, certificates, notifications, refresh-token records, and audit logs.
-- Server-side course catalogue, course details, course draft creation, enrollment, sequential lesson unlock checks, and progress updates.
-- Seed data for five demo roles and a published Web Development Foundations course.
-- Python FastAPI service for deterministic MCQ grading, rubric aggregation, course completion analytics, transparent at-risk rules, certificate eligibility preparation, and bounded assignment-metadata CSV validation.
-- Docker Compose for PostgreSQL and Redis; GitHub Actions checks for Node and Python.
+### Role-Based Workspaces
 
-Not yet implemented in this pack: full topic/lesson authoring UI and CRUD, assessment attempt lifecycle and versioning endpoints, assignments/submission/grading workflows, actual certificate issuance, notification delivery, provider integrations, background queues, full end-to-end tests, deployment, and incident simulation/RCA. These are planned in subsequent packs. Do not present them as completed until implemented and verified.
+EduSphere provides separate workspaces based on user roles:
 
-## Requirements
+- **Learner:** Browse courses, enroll, access lessons, track learning progress, attempt assessments, and submit assignments.
+- **Instructor:** Manage assigned courses, create and manage assignments, define evaluation rubrics, and oversee learner activity.
+- **Course Author:** Create and manage courses, organize topics and lessons, and submit courses for review.
+- **Assessor:** Review submitted assignments, evaluate learner work using rubrics, provide feedback, and access review history.
+- **Administrator:** Access administrative areas and oversee platform-level operations.
 
-- Node.js 22 or newer
-- npm 10 or newer
-- Docker Desktop with Docker Compose
-- Python 3.11 for the analytics service
+### Course Management
 
-## First-time setup (Windows PowerShell)
+- Create and manage courses.
+- Organize course content into topics and lessons.
+- Support article, video, and file-based lesson content.
+- Submit courses for review and publication.
+- Manage learner access to published courses.
 
-1. Copy the API environment template and create the web API URL setting:
+### Learning Experience
 
-```powershell
-Copy-Item .env.example apps\api\.env
-"NEXT_PUBLIC_API_URL=http://localhost:4001/api/v1" | Set-Content apps\web\.env.local -Encoding ascii
+- Browse and access published courses.
+- Enroll in available courses.
+- Access structured lessons.
+- Track course progress.
+- View learning activity through the learner workspace.
+
+### Assessment Engine
+
+- Create and manage assessments.
+- Support MCQ-based questions.
+- Configure assessment availability and attempt limits.
+- Support timed assessments.
+- Maintain versioned assessment drafts.
+- Evaluate submitted MCQ responses on the server.
+- Prevent correct answers from being exposed before submission.
+
+### Assignment and Evaluation Workflow
+
+- Instructors can create assignments and configure evaluation rubrics.
+- Learners can submit assignment responses.
+- Submission validation checks enrollment, course publication, deadlines, and submission policies.
+- Assessors can access a review queue.
+- Evaluate submissions using rubrics.
+- Provide marks and feedback.
+- View previously reviewed submissions.
+
+### Platform Foundations
+
+- JWT-based authentication.
+- Role-based access control (RBAC).
+- PostgreSQL database with Prisma ORM.
+- Redis service configured through Docker Compose.
+- Express API with modular route organization.
+- Separate Python FastAPI service for bounded processing and analytics.
+- API tests and production build checks.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Backend API | Node.js, Express.js, TypeScript |
+| Database | PostgreSQL |
+| ORM | Prisma |
+| Cache / Infrastructure | Redis |
+| Python Service | FastAPI |
+| Authentication | JWT |
+| Testing | Vitest |
+| Containerization | Docker, Docker Compose |
+| Package Management | npm Workspaces |
+
+---
+
+## System Architecture
+
+```text
+                    ┌──────────────────────┐
+                    │      Web Client      │
+                    │   Next.js + React    │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │     Express API      │
+                    │   Authentication     │
+                    │   RBAC & Workflows   │
+                    └───────┬──────────────┘
+                            │
+                 ┌──────────┴───────────┐
+                 │                      │
+                 ▼                      ▼
+        ┌─────────────────┐    ┌─────────────────┐
+        │   PostgreSQL    │    │      Redis      │
+        │   Prisma ORM    │    │  Infrastructure │
+        └─────────────────┘    └─────────────────┘
+
+                    ┌──────────────────────┐
+                    │   Python FastAPI     │
+                    │ Analytics & Bounded  │
+                    │     Processing       │
+                    └──────────────────────┘
+````
+
+## **Project Structure**
+
+```
+EduSphere/
+│
+├── apps/
+│   ├── api/                  # Express backend API
+│   │   ├── prisma/           # Prisma schema and migrations
+│   │   └── src/
+│   │       ├── routes/
+│   │       ├── middleware/
+│   │       └── ...
+│   │
+│   └── web/                  # Next.js frontend
+│       ├── app/
+│       ├── components/
+│       └── ...
+│
+├── services/
+│   └── learning-analytics/   # Python FastAPI service
+│
+├── docker-compose.yml
+├── package.json
+└── README.md
 ```
 
-2. Start infrastructure:
+## **Getting Started**
 
-```powershell
-docker compose up -d
+Follow these steps to run EduSphere locally.
+
+### **Prerequisites**
+
+Make sure the following tools are installed:
+
+- Node.js 22+
+- npm
+- Python 3.11+
+- Docker Desktop
+- Git
+
+### **1. Clone the Repository**
+
+```
+git clone https://github.com/Akshatkr09/Project-EduSphere.git
+cd Project-EduSphere
 ```
 
-3. Install JavaScript dependencies:
+### **2. Install Dependencies**
 
-```powershell
+```
 npm install
 ```
 
-4. Generate Prisma Client and create the initial database migration:
+### **3. Configure Environment Variables**
 
-```powershell
-npm run db:generate
-Set-Location apps\api
-npx prisma migrate dev --name init
-Set-Location ..\..
+Copy the example API environment file:
+
+```
+Copy-Item apps/api/.env.example apps/api/.env
 ```
 
-5. Seed demo accounts and the sample course:
+Configure the database connection in `apps/api/.env`:
 
-```powershell
+```
+DATABASE_URL="postgresql://edusphere:edusphere_dev@localhost:5440/edusphere?schema=public"
+PORT=4001
+WEB_ORIGIN="http://localhost:3000"
+```
+
+Create `apps/web/.env.local` with:
+
+```
+NEXT_PUBLIC_API_URL="http://localhost:4001/api/v1"
+```
+
+Make sure the environment variables match your local configuration.
+
+### **4. Start Database and Redis**
+
+Start the Docker services:
+
+```
+docker compose up -d
+```
+
+Check running containers:
+
+```
+docker compose ps
+```
+
+### **5. Run Database Migrations**
+
+Generate the Prisma client:
+
+```
+npm run db:generate
+```
+
+Apply database migrations:
+
+```
+npm run db:migrate
+```
+
+### **6. Seed Demo Data**
+
+Populate the database with demo users and sample course content:
+
+```
 npm run db:seed
 ```
 
-6. Start API and web app (one command, two processes):
+### **7. Start the Application**
 
-```powershell
+Run the frontend and backend together:
+
+```
 npm run dev
 ```
 
-7. In a separate terminal, start analytics:
+The application will be available at:
 
-```powershell
-Set-Location services\learning-analytics
+- Frontend: [http://localhost:3000](http://localhost:3000?utm_source=chatgpt.com)
+- Backend API: [http://localhost:4001](http://localhost:4001?utm_source=chatgpt.com)
+
+## **Running the Python Service**
+
+The learning analytics service runs separately from the main application.
+
+Navigate to the service directory:
+
+```
+cd services/learning-analytics
+```
+
+Create a virtual environment:
+
+```
 py -3.11 -m venv .venv
+```
+
+Activate it:
+
+```
 .\.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```
 python -m pip install -r requirements.txt
+```
+
+Start the FastAPI server:
+
+```
 uvicorn app.main:app --reload --port 8003
 ```
 
-## Local URLs
+Access the API documentation:
 
-- Web: http://localhost:3000
-- Express API: http://localhost:4001
-- API liveness: http://localhost:4001/api/v1/health/live
-- API readiness (requires database): http://localhost:4001/api/v1/health/ready
-- FastAPI docs: http://localhost:8003/docs
-- FastAPI liveness: http://localhost:8003/health/live
+[http://localhost:8003/docs](http://localhost:8003/docs?utm_source=chatgpt.com)
 
-## Demo accounts
+## **Demo Accounts**
 
-All seeded demo accounts use the local-only password `Learn@2026!`.
+The database seed script creates demo accounts for the different user roles.
 
-| Role | Email |
-|---|---|
-| Learner | learner@edusphere.local |
-| Instructor | instructor@edusphere.local |
-| Course author | author@edusphere.local |
-| Assessor | assessor@edusphere.local |
-| Administrator | admin@edusphere.local |
+| Role          | Email                       |
+| ------------- | --------------------------- |
+| Learner       | learner\@edusphere.local    |
+| Instructor    | instructor\@edusphere.local |
+| Course Author | author\@edusphere.local     |
+| Assessor      | assessor\@edusphere.local   |
+| Administrator | admin\@edusphere.local      |
 
-These credentials are for local demonstration only. Change the seed password and secrets before any public deployment. Do not use real learner records in this project demo.
+**Demo password for all accounts:**
 
-## Quality checks
+```
+Learn@2026!
+```
 
-```powershell
-npm run db:generate
-npm run build
+Use these accounts to explore the role-specific workspaces and workflows.
+
+## **Useful URLs**
+
+| Service               | URL                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Web Application       | [http://localhost:3000](http://localhost:3000?utm_source=chatgpt.com)                                         |
+| Express API           | [http://localhost:4001](http://localhost:4001?utm_source=chatgpt.com)                                         |
+| API Health Check      | [http://localhost:4001/api/v1/health/live](http://localhost:4001/api/v1/health/live?utm_source=chatgpt.com)   |
+| API Readiness Check   | [http://localhost:4001/api/v1/health/ready](http://localhost:4001/api/v1/health/ready?utm_source=chatgpt.com) |
+| FastAPI Service       | [http://localhost:8003](http://localhost:8003?utm_source=chatgpt.com)                                         |
+| FastAPI Documentation | [http://localhost:8003/docs](http://localhost:8003/docs?utm_source=chatgpt.com)                               |
+| FastAPI Health Check  | [http://localhost:8003/health/live](http://localhost:8003/health/live?utm_source=chatgpt.com)                 |
+
+## **Available Scripts**
+
+Run these commands from the project root.
+
+| Command               | Description                         |
+| --------------------- | ----------------------------------- |
+| `npm run dev`         | Start frontend and backend together |
+| `npm run dev:api`     | Start the Express API               |
+| `npm run dev:web`     | Start the Next.js frontend          |
+| `npm run build`       | Build API and frontend              |
+| `npm test`            | Run API tests                       |
+| `npm run db:generate` | Generate Prisma client              |
+| `npm run db:migrate`  | Apply database migrations           |
+| `npm run db:seed`     | Seed demo data                      |
+
+## **API Overview**
+
+The Express API is organized into modular route groups.
+
+| Route                 | Purpose                             |
+| --------------------- | ----------------------------------- |
+| `/api/v1/health`      | API health checks                   |
+| `/api/v1/auth`        | Authentication                      |
+| `/api/v1/courses`     | Course discovery and management     |
+| `/api/v1/learning`    | Learner learning workflows          |
+| `/api/v1/authoring`   | Course authoring                    |
+| `/api/v1/assessments` | Assessment management and attempts  |
+| `/api/v1/assignments` | Assignment creation and submissions |
+| `/api/v1/review`      | Assessor review and history         |
+
+### **Python Service Endpoints**
+
+The FastAPI service provides separate processing and analytics endpoints.
+
+| Endpoint                          | Purpose                      |
+| --------------------------------- | ---------------------------- |
+| `/v1/grading/mcq`                 | MCQ grading                  |
+| `/v1/grading/rubric`              | Rubric-based grading support |
+| `/v1/analytics/course-completion` | Course completion analytics  |
+| `/v1/analytics/at-risk`           | At-risk learner analytics    |
+| `/v1/certificates/prepare`        | Certificate preparation      |
+| `/v1/imports/assignment-metadata` | Assignment metadata import   |
+| `/health/live`                    | Service health check         |
+
+## **Testing and Build**
+
+Run the API test suite:
+
+```
 npm test
 ```
 
-Python tests:
+Build the application:
 
-```powershell
-Set-Location services\learning-analytics
-python -m pytest -q
+```
+npm run build
 ```
 
-## API response conventions
+For the Python service, run tests from its directory:
 
-Successful responses use a `data` property. Errors use an `error` object with a stable `code` and safe human-readable `message`. Request correlation is exposed using the `x-request-id` response header. Course listing supports `q`, `category`, `level`, `page`, and `pageSize` query parameters.
-
-## Configuration and data ownership
-
-PostgreSQL is intended to own authoritative LMS records. Redis is reserved for cache and asynchronous job use in later packs. The FastAPI service currently performs deterministic calculations on request payloads; it does not own or persist learner/course records. The Express API remains the owner of core LMS entities.
-
-## Development notes
-
-- Keep secrets in `.env`, never commit them.
-- Use synthetic learner records only.
-- Business rules must be enforced in the API, not only in the browser.
-- Add regression tests for every fix to prerequisite, attempt-limit, grading, progress, or certificate logic.
-- Use database transactions for state changes that must succeed or fail together.
-
-## Analytics benchmark
-
-From `services/learning-analytics` with the virtual environment active:
-
-```powershell
-python benchmarks/benchmark_grading.py
+```
+pytest
 ```
 
-The benchmark processes a synthetic 50,000-question workload, verifies the result count and prints elapsed time and throughput. Timing is informational rather than a machine-dependent pass/fail threshold.
+## **Current Implementation Notes**
+
+EduSphere includes working authentication, role-based workspaces, course management, learner workflows, assessments, assignment submissions, and assessor evaluation.
+
+Some capabilities are currently foundational or independently implemented rather than fully integrated:
+
+- Assignment file submissions currently use a URL-based approach; a complete object-storage upload pipeline is not included.
+- Redis is configured through Docker Compose but is not yet connected to the core application workflows.
+- The Python FastAPI service runs independently and is not automatically integrated into every Express API workflow.
+- Certificate functionality currently focuses on preparation rather than a complete issuance and delivery pipeline.
+- External integrations such as email delivery, calendar synchronization, payments, and third-party video hosting are not implemented as complete workflows.
+- Full browser-based end-to-end testing is not yet included.
+
+## **Security Notes**
+
+- Never commit real environment files or API secrets.
+- Change demo credentials before using the application outside local development.
+- Use secure environment variables for production deployments.
+- Review authentication, authorization, and CORS settings before deployment.
+
+## **License**
+
+This project is developed for educational and demonstration purposes.
+
+```
+```ifies the result count and prints elapsed time and throughput. Timing is informational rather than a machine-dependent pass/fail threshold.
