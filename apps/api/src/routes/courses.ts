@@ -30,27 +30,137 @@ coursesRouter.get('/:slug', async (req, res, next) => {
 
 coursesRouter.get('/:slug/lessons/:lessonId', optionalAuthenticate, async (req, res, next) => {
   try {
+    const slug = Array.isArray(req.params.slug)
+      ? req.params.slug[0]
+      : req.params.slug;
+
+    const lessonId = Array.isArray(req.params.lessonId)
+      ? req.params.lessonId[0]
+      : req.params.lessonId;
+
+    if (!slug || !lessonId) {
+      return res.status(400).json({
+        error: { code: 'INVALID_ROUTE_PARAMS', message: 'Course slug and lesson ID are required.' },
+      });
+    }
+
     const lesson = await prisma.lesson.findFirst({
-      where: { id: req.params.lessonId, isPublished: true, topic: { course: { slug: req.params.slug, status: 'PUBLISHED' } } },
-      include: { topic: { include: { course: { select: { id: true } } } } },
+      where: {
+        id: lessonId,
+        isPublished: true,
+        topic: {
+          course: {
+            slug,
+            status: 'PUBLISHED',
+          },
+        },
+      },
+      select: {
+        id: true,
+        topicId: true,
+        title: true,
+        content: true,
+        type: true,
+        mediaUrl: true,
+        durationMinutes: true,
+        isPreview: true,
+      },
     });
-    if (!lesson) return res.status(404).json({ error: { code: 'LESSON_NOT_FOUND', message: 'This lesson is not available.' } });
+
+    if (!lesson) {
+      return res.status(404).json({
+        error: { code: 'LESSON_NOT_FOUND', message: 'This lesson is not available.' },
+      });
+    }
+
     if (!lesson.isPreview) {
-      if (!req.auth || req.auth.role !== 'LEARNER') return res.status(403).json({ error: { code: 'ENROLLMENT_REQUIRED', message: 'Enroll in this course to access the lesson.' } });
-      const enrollment = await prisma.enrollment.findUnique({ where: { learnerId_courseId: { learnerId: req.auth.userId, courseId: lesson.topic.course.id } } });
-      if (!enrollment || !['ACTIVE', 'COMPLETED'].includes(enrollment.status)) return res.status(403).json({ error: { code: 'ENROLLMENT_REQUIRED', message: 'Enroll in this course to access the lesson.' } });
-      const orderedLessons = await prisma.lesson.findMany({ where: { topic: { courseId: lesson.topic.course.id }, isPublished: true }, orderBy: [{ topic: { position: 'asc' } }, { position: 'asc' }], select: { id: true } });
+      if (!req.auth || req.auth.role !== 'LEARNER') {
+        return res.status(403).json({
+          error: { code: 'ENROLLMENT_REQUIRED', message: 'Enroll in this course to access the lesson.' },
+        });
+      }
+
+      const topic = await prisma.topic.findUnique({
+        where: { id: lesson.topicId },
+        select: {
+          courseId: true,
+        },
+      });
+
+      if (!topic) {
+        return res.status(404).json({
+          error: { code: 'TOPIC_NOT_FOUND', message: 'This lesson topic is unavailable.' },
+        });
+      }
+
+      const enrollment = await prisma.enrollment.findUnique({
+        where: {
+          learnerId_courseId: {
+            learnerId: req.auth.userId,
+            courseId: topic.courseId,
+          },
+        },
+      });
+
+      if (!enrollment || !['ACTIVE', 'COMPLETED'].includes(enrollment.status)) {
+        return res.status(403).json({
+          error: { code: 'ENROLLMENT_REQUIRED', message: 'Enroll in this course to access the lesson.' },
+        });
+      }
+
+      const orderedLessons = await prisma.lesson.findMany({
+        where: {
+          topic: { courseId: topic.courseId },
+          isPublished: true,
+        },
+        orderBy: [
+          { topic: { position: 'asc' } },
+          { position: 'asc' },
+        ],
+        select: { id: true },
+      });
+
       const currentIndex = orderedLessons.findIndex((item) => item.id === lesson.id);
+
       if (currentIndex > 0) {
-        const previousIds = orderedLessons.slice(0, currentIndex).map((item) => item.id);
-        const completed = await prisma.lessonProgress.count({ where: { enrollmentId: enrollment.id, lessonId: { in: previousIds }, completedAt: { not: null } } });
-        if (completed !== previousIds.length) return res.status(409).json({ error: { code: 'PREREQUISITE_INCOMPLETE', message: 'Complete earlier lessons before opening this lesson.' } });
+        const previousIds = orderedLessons
+          .slice(0, currentIndex)
+          .map((item) => item.id);
+
+        const completed = await prisma.lessonProgress.count({
+          where: {
+            enrollmentId: enrollment.id,
+            lessonId: { in: previousIds },
+            completedAt: { not: null },
+          },
+        });
+
+        if (completed !== previousIds.length) {
+          return res.status(409).json({
+            error: {
+              code: 'PREREQUISITE_INCOMPLETE',
+              message: 'Complete earlier lessons before opening this lesson.',
+            },
+          });
+        }
       }
     }
-    return res.json({ data: { id: lesson.id, title: lesson.title, content: lesson.content, type: lesson.type, mediaUrl: lesson.mediaUrl, durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview } });
-  } catch (error) { next(error); }
-});
 
+    return res.json({
+      data: {
+        id: lesson.id,
+        title: lesson.title,
+        content: lesson.content,
+        type: lesson.type,
+        mediaUrl: lesson.mediaUrl,
+        durationMinutes: lesson.durationMinutes,
+        isPreview: lesson.isPreview,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 coursesRouter.post('/', authenticate, allowRoles('INSTRUCTOR', 'COURSE_AUTHOR', 'ADMIN'), async (req, res, next) => {
   try {
     const input = createSchema.parse(req.body);
